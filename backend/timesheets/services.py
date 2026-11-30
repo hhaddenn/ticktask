@@ -3,10 +3,9 @@ from datetime import timedelta
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from .models import TimeEntry
+from accounts.models import UserSettings
 
-# Fixed for now: becomes the user's rounding_minutes preference in task 25.
-DEFAULT_ROUNDING_MINUTES = 15
+from .models import TimeEntry
 
 
 class TimerStateError(Exception):
@@ -108,7 +107,7 @@ def stop_timer(user, ended_at=None):
     total = timedelta()
     for item in opened_entry.intervals.all():
         total += item.ended_at - item.started_at
-    opened_entry.minutes = round_up_minutes(total, DEFAULT_ROUNDING_MINUTES)
+    opened_entry.minutes = round_up_minutes(total, UserSettings.for_user(user).rounding_minutes)
     opened_entry.ended_at = ended_at or now
     opened_entry.save()
     return opened_entry

@@ -10,6 +10,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from accounts.models import UserSettings
 from projects.models import Project, Stage, Task
 
 from .models import TimeEntry, TimerInterval
@@ -648,6 +649,36 @@ class StopTimerServiceTests(TimesheetTestBase):
         with patch("django.utils.timezone.now", return_value=now + timedelta(hours=3)):
             with self.assertRaises(TimerStateError):
                 stop_timer(self.user, ended_at=now + timedelta(hours=1, minutes=30))
+
+    def test_stop_uses_user_rounding_block(self):
+        UserSettings.objects.create(user=self.user, rounding_minutes=30)
+        now = datetime(2026, 7, 15, 9, 0, tzinfo=UTC)
+        with patch("django.utils.timezone.now", return_value=now):
+            entry = start_timer(self.user, self.task_a)
+        with patch("django.utils.timezone.now", return_value=now + timedelta(minutes=1)):
+            stop_timer(self.user)
+        entry.refresh_from_db()
+        self.assertEqual(entry.minutes, 30)
+
+    def test_stop_with_block_of_one_keeps_exact_minutes(self):
+        UserSettings.objects.create(user=self.user, rounding_minutes=1)
+        now = datetime(2026, 7, 15, 9, 0, tzinfo=UTC)
+        with patch("django.utils.timezone.now", return_value=now):
+            entry = start_timer(self.user, self.task_a)
+        with patch("django.utils.timezone.now", return_value=now + timedelta(minutes=7)):
+            stop_timer(self.user)
+        entry.refresh_from_db()
+        self.assertEqual(entry.minutes, 7)
+
+    def test_stop_ignores_other_users_block(self):
+        UserSettings.objects.create(user=self.other_user, rounding_minutes=60)
+        now = datetime(2026, 7, 15, 9, 0, tzinfo=UTC)
+        with patch("django.utils.timezone.now", return_value=now):
+            entry = start_timer(self.user, self.task_a)
+        with patch("django.utils.timezone.now", return_value=now + timedelta(minutes=1)):
+            stop_timer(self.user)
+        entry.refresh_from_db()
+        self.assertEqual(entry.minutes, 15)
 
 
 class RoundUpMinutesTests(SimpleTestCase):
