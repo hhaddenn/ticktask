@@ -1,10 +1,12 @@
-import { Routes, Route } from "react-router";
+import { Routes, Route, Link } from "react-router";
 import ProjectsPage from "../pages/ProjectsPage";
 import Button from "./ui/Button";
 import ProjectKanbanPage from "../pages/ProjectKanbanPage";
 import useTimer from "../hooks/useTimer";
 import Dialog from "./ui/Dialog";
 import ForgottenSessionDialog from "./ForgottenSessionDialog";
+import SettingsPage from "../pages/SettingsPage";
+import { buttonClasses } from "./ui/buttonClasses";
 
 export default function AppLayout({ user, onLogout }) {
 	// Lives here and not in a page: this layout only exists after login, so
@@ -20,6 +22,12 @@ export default function AppLayout({ user, onLogout }) {
 						Ticktask
 					</h1>
 					<div className="ml-auto flex items-center gap-3">
+						<Link to="/" className={buttonClasses("ghost")}>
+							Projects
+						</Link>
+						<Link to="/settings" className={buttonClasses("ghost")}>
+							Settings
+						</Link>
 						<span className="text-sm">{user.username}</span>
 						<Button variant="ghost" onClick={onLogout}>
 							Log out
@@ -46,6 +54,7 @@ export default function AppLayout({ user, onLogout }) {
 						path="/projects/:projectId"
 						element={<ProjectKanbanPage timer={timer} />}
 					></Route>
+					<Route path="/settings" element={<SettingsPage />}></Route>
 				</Routes>
 			</main>
 		</div>

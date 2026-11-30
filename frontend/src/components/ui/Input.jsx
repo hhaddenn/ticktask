@@ -9,3 +9,7 @@ export function Input({ type = "text", ...props }) {
 export function Textarea({ rows = 3, ...props }) {
 	return <textarea rows={rows} className={fieldClasses} {...props} />;
 }
+
+export function Select({ children, ...props }) {
+	return <select children={children} className={fieldClasses} {...props} />;
+}
