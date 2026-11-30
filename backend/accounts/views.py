@@ -1,9 +1,12 @@
 from django.contrib.auth import authenticate, login, logout
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
-from rest_framework import status
+from rest_framework import generics, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+
+from .models import UserSettings
+from .serializers import UserSettingsSerializer
 
 
 # The React app has no Django templates, so nothing else would send the
@@ -45,3 +48,12 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class UserSettingsView(generics.RetrieveUpdateAPIView):
+    serializer_class = UserSettingsSerializer
+
+    # No id in the URL: each user has a single row, taken from the session,
+    # so there is no way to ask for someone else's settings.
+    def get_object(self):
+        return UserSettings.for_user(self.request.user)

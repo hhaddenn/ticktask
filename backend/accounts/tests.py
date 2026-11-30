@@ -1,7 +1,10 @@
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
+
+from .models import UserSettings
 
 
 class AuthApiTests(APITestCase):
@@ -79,4 +82,78 @@ class AuthApiTests(APITestCase):
         # Rejected by DRF's SessionAuthentication, which checks CSRF for
         # authenticated users (logout_view has no @csrf_protect).
         response = client.post(reverse("logout"))
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class UserSettingsModelTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.password = "password"
+        cls.username = "test"
+        cls.user = get_user_model().objects.create_user(
+            username=cls.username, password=cls.password
+        )
+
+    def test_defaults_to_fifteen_minutes(self):
+        settings = UserSettings.objects.create(user=self.user)
+        self.assertEqual(settings.rounding_minutes, 15)
+
+    def test_rejects_block_outside_choices(self):
+        settings = UserSettings.objects.create(user=self.user, rounding_minutes=7)
+        with self.assertRaises(ValidationError):
+            settings.full_clean()
+
+
+class UserSettingsApiTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.password = "password"
+        cls.username = "test"
+        cls.user = get_user_model().objects.create_user(
+            username=cls.username, password=cls.password
+        )
+        cls.other_user = get_user_model().objects.create_user(
+            username="otheruser", password=cls.password
+        )
+
+    def setUp(self):
+        self.client.force_authenticate(user=self.user)
+
+    def test_get_creates_default_settings(self):
+        response = self.client.get(reverse("user-settings"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["rounding_minutes"], 15)
+        self.assertTrue(UserSettings.objects.filter(user=self.user).exists())
+
+    def test_get_returns_existing_settings(self):
+        UserSettings.objects.create(user=self.user, rounding_minutes=30)
+        response = self.client.get(reverse("user-settings"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["rounding_minutes"], 30)
+        self.assertEqual(UserSettings.objects.count(), 1)
+
+    def test_patch_updates_block(self):
+        response = self.client.patch(
+            reverse("user-settings"), {"rounding_minutes": 30}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["rounding_minutes"], 30)
+        self.assertEqual(UserSettings.objects.get(user=self.user).rounding_minutes, 30)
+
+    def test_patch_rejects_block_outside_choices(self):
+        response = self.client.patch(
+            reverse("user-settings"), {"rounding_minutes": 7}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("rounding_minutes", response.data)
+
+    def test_settings_are_per_user(self):
+        UserSettings.objects.create(user=self.other_user, rounding_minutes=60)
+        response = self.client.get(reverse("user-settings"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["rounding_minutes"], 15)
+
+    def test_requires_authentication(self):
+        self.client.force_authenticate()
+        response = self.client.get(reverse("user-settings"))
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
