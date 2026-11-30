@@ -13,3 +13,11 @@
 	--color-accent-900: var(--color-teal-900);
 	--color-accent-950: var(--color-teal-950);
 }
+
+@layer base {
+	:root {
+		/* Native controls (date icons, number spinners, scrollbars) are drawn
+		   by the browser and only follow dark mode with this declaration. */
+		color-scheme: light dark;
+	}
+}
