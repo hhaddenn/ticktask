@@ -9,6 +9,9 @@ export default function TaskForm({ task, onSaved, onCancel }) {
 	const [description, setDescription] = useState(task?.description ?? "");
 	const [startDate, setStartDate] = useState(task?.start_date ?? "");
 	const [dueDate, setDueDate] = useState(task?.due_date ?? "");
+	const [estimatedMinutes, setEstimatedMinutes] = useState(
+		task?.estimated_minutes != null ? String(task.estimated_minutes) : "",
+	);
 
 	const [errors, setErrors] = useState({});
 	const [submitting, setSubmitting] = useState(false);
@@ -26,6 +29,12 @@ export default function TaskForm({ task, onSaved, onCancel }) {
 						description,
 						start_date: startDate || null,
 						due_date: dueDate || null,
+						// Empty means "no estimate": Number("") would send 0,
+						// which the API rejects.
+						estimated_minutes:
+							estimatedMinutes !== ""
+								? Number(estimatedMinutes)
+								: null,
 					},
 				},
 			);
@@ -35,6 +44,7 @@ export default function TaskForm({ task, onSaved, onCancel }) {
 				setDescription("");
 				setStartDate("");
 				setDueDate("");
+				setEstimatedMinutes("");
 			}
 			setErrors({});
 		} catch (err) {
@@ -108,6 +118,20 @@ export default function TaskForm({ task, onSaved, onCancel }) {
 						id="dueDate"
 						value={dueDate}
 						onChange={(e) => setDueDate(e.target.value)}
+					/>
+				</Field>
+				<Field
+					label="Estimate (minutes)"
+					htmlFor="estimatedMinutes"
+					error={errors.estimated_minutes?.[0]}
+				>
+					<Input
+						name="estimatedMinutes"
+						type="number"
+						id="estimatedMinutes"
+						value={estimatedMinutes}
+						onChange={(e) => setEstimatedMinutes(e.target.value)}
+						min="1"
 					/>
 				</Field>
 			</div>
