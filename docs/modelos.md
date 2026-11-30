@@ -197,7 +197,9 @@ TimeEntry  (tarefa X, 2026-11-06, 7h15 arredondado)
 
 ## Preferências (`UserSettings`)
 
-Relação **um para um** com o `User` (`OneToOneField`, `CASCADE`), criada junto com o utilizador.
+Relação **um para um** com o `User` (`OneToOneField`, `CASCADE`, `related_name="settings"`). Não há signal: a linha é criada no primeiro uso, com `UserSettings.for_user(user)` (um `get_or_create`), o que também cobre os utilizadores que já existiam antes do modelo. A view `/api/settings/` e o stop do timer passam os dois por esse método.
+
+**Por agora só existe o `rounding_minutes`** (tarefa 25), com os valores limitados a 1, 5, 6, 10, 15, 30 e 60 (`choices`). Os campos de pomodoro da tabela entram na tarefa 30, com a sua própria migração.
 
 | Campo                         | Tipo                                          | Obrigatório? | Omissão  | Notas                                                       |
 | ----------------------------- | --------------------------------------------- | ------------ | -------- | ----------------------------------------------------------- |

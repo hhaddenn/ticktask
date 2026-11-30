@@ -58,7 +58,7 @@ As estimativas deste plano são **preliminares**, feitas pelo Claude para dar um
 | 23  | M3    | Registos de tempo manuais                                                                                                 | Must      | 4 h        | 3h30min | feito                 |
 | 24  | M3    | Totais de horas por tarefa e por projeto                                                                                  | Must      | 4 h        | 3h30min | feito                 |
 | 24b | M3    | Estimativa no formulário da tarefa e estimado vs. real                                                                    | Must      | 2 h        | 1h15min | feito                 |
-| 25  | M3    | Preferências: bloco de arredondamento                                                                                     | Must      | 1 h        |         | por fazer             |
+| 25  | M3    | Preferências: bloco de arredondamento                                                                                     | Must      | 3 h        | 2h      | feito                 |
 | 26  | M4    | Dockerfiles do backend e do frontend (`arm64`)                                                                            |           | 4 h        |         | por fazer             |
 | 27  | M4    | Docker Compose e stack no Komodo (servir o `index.html` nas rotas do React Router)                                        |           | 3 h        |         | por fazer             |
 | 27b | M4    | Segurança de produção: throttling no login, settings seguros (cookies `Secure`, `CSRF_TRUSTED_ORIGINS`), `check --deploy` |           | 2 h        |         | por fazer             |

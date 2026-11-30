@@ -10,7 +10,7 @@ Os guias referidos nelas estão em ~/Desktop/Projects/devHelper/docs/.
 - **O que é:** gestão de projetos, tarefas e backlog (bugs e sugestões recebidos por email), com registo de horas e timer por tarefa. Vista kanban com drag and drop, inspirada no Odoo.
 - **Tipo:** pessoal
 - **Cliente:** nenhum, é para mim
-- **Estado:** desenvolvimento (M3: timer e registo de tempo)
+- **Estado:** desenvolvimento (M4: deploy na Raspberry)
 
 ## Âmbito (pessoal)
 
@@ -49,12 +49,14 @@ Notas:
 
 - `backend/`: projeto Django (API)
   - `config/`: settings, URLs, WSGI/ASGI (só configuração)
-  - `accounts/`: `User` próprio e preferências, e a autenticação por sessão em `/api/auth/` (`me/`, `login/`, `logout/`)
+  - `accounts/`: `User` próprio e a autenticação por sessão em `/api/auth/` (`me/`, `login/`, `logout/`). Preferências em `UserSettings` (por agora só o `rounding_minutes`, com os blocos em `RoundingBlock`), criadas no primeiro uso com `UserSettings.for_user(user)`, sem signal. API em `/api/settings/` (`GET` e `PATCH`, sem id no URL: o registo vem da sessão)
   - `projects/`: `Project`, `Stage` e `Task`, com a API em `/api/` (`projects/`, `stages/`, `tasks/`), incluindo arquivar projetos e mover tarefas no kanban. Tarefas e projetos trazem o total de horas lançadas (`logged_minutes`, anotado no `get_queryset`; o `POST`/`PATCH` voltam a ler o objeto para o incluir)
-  - `timesheets/`: `TimeEntry` (sessão / lançamento de horas) e `TimerInterval` (período a correr), com as constraints do timer na base de dados (um timer aberto por utilizador, um intervalo a correr por sessão). API do timer em `/api/timer/` (`GET` devolve a sessão aberta, com `is_forgotten` se for de um dia anterior em Lisboa, ou 204 se não houver; `start/`, `pause/`, `resume/`, `stop/`), com a lógica em `services.py`, incluindo o arredondamento do total no stop. O `stop/` aceita um `ended_at` opcional, para as sessões esquecidas: dá 400 se a hora for inválida (no futuro, ou antes do intervalo a correr) e 409 se a sessão estiver em pausa. Registos de horas em `/api/time-entries/` (`TimeEntryViewSet` + `TimeEntryRecordSerializer`): listar (`?task=`), criar registos manuais, corrigir (`PATCH`) e apagar. A sessão aberta não aparece aqui (404)
+  - `timesheets/`: `TimeEntry` (sessão / lançamento de horas) e `TimerInterval` (período a correr), com as constraints do timer na base de dados (um timer aberto por utilizador, um intervalo a correr por sessão). API do timer em `/api/timer/` (`GET` devolve a sessão aberta, com `is_forgotten` se for de um dia anterior em Lisboa, ou 204 se não houver; `start/`, `pause/`, `resume/`, `stop/`), com a lógica em `services.py`, incluindo o arredondamento do total no stop, com o bloco das preferências do utilizador. O `stop/` aceita um `ended_at` opcional, para as sessões esquecidas: dá 400 se a hora for inválida (no futuro, ou antes do intervalo a correr) e 409 se a sessão estiver em pausa. Registos de horas em `/api/time-entries/` (`TimeEntryViewSet` + `TimeEntryRecordSerializer`): listar (`?task=`), criar registos manuais, corrigir (`PATCH`) e apagar. A sessão aberta não aparece aqui (404)
 - `docker-compose.dev.yml`: Postgres para desenvolvimento
 - `frontend/`: aplicação React (Vite, JavaScript, ESLint, Prettier com tabs)
-  - `src/components/AppLayout.jsx`: cabeçalho e rotas, só depois do login. Chama o `useTimer` e mostra o aviso de sessão esquecida
+  - `src/components/AppLayout.jsx`: cabeçalho (links Projects e Settings) e rotas, só depois do login. Chama o `useTimer` e mostra o aviso de sessão esquecida
+  - `src/components/ui/buttonClasses.js`: as classes dos botões por variante, à parte do `Button`, para um `Link` poder ter o aspeto de botão (e o ficheiro `.jsx` só exportar componentes, por causa do Fast Refresh)
+  - `src/pages/SettingsPage.jsx`: preferências (bloco de arredondamento). As opções em `ROUNDING_OPTIONS` têm de bater com o `RoundingBlock` do backend
   - `src/hooks/useTimer.js`: estado do timer (sessão aberta e âncora `syncedAt`) e as ações start, pause, resume e stop (com hora de fim opcional), mais `stopAndRestart`, `dismissForgotten`, o derivado `isForgotten` e `lastStopped` (a última sessão parada, para as páginas atualizarem o total dessa tarefa). Chamado uma só vez, no `AppLayout`, e passado por props
   - `src/components/ForgottenSessionDialog.jsx`: aviso de sessão esquecida, com a hora de fim (só com a sessão a correr) e as três opções da regra 10 da [timer.md](docs/timer.md)
   - `src/components/TimerDisplay.jsx`: contador ao vivo, derivado do `elapsed_seconds` do servidor mais o tempo local desde a resposta
