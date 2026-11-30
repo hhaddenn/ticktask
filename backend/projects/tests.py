@@ -397,6 +397,42 @@ class TaskApiTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
 
+    def test_create_with_estimate_saves_minutes(self):
+        response = self.client.post(
+            reverse("task-list"),
+            {"title": "New Task", "project": self.project_a.id, "estimated_minutes": 90},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["estimated_minutes"], 90)
+
+    def test_update_can_clear_estimate(self):
+        self.task_a.estimated_minutes = 60
+        self.task_a.save()
+        response = self.client.patch(
+            reverse("task-detail", args=[self.task_a.id]),
+            {"estimated_minutes": None},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNone(response.data["estimated_minutes"])
+        self.task_a.refresh_from_db()
+        self.assertIsNone(self.task_a.estimated_minutes)
+
+    def test_zero_estimate_returns_400(self):
+        response = self.client.patch(
+            reverse("task-detail", args=[self.task_a.id]), {"estimated_minutes": 0}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("estimated_minutes", response.data)
+
+    def test_one_minute_estimate_is_accepted(self):
+        response = self.client.patch(
+            reverse("task-detail", args=[self.task_a.id]), {"estimated_minutes": 1}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["estimated_minutes"], 1)
+
 
 class TimeEntryHelpersMixin:
     def _manual_entry(self, owner, task, date=None, minutes=30):

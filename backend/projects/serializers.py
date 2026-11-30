@@ -26,7 +26,11 @@ class TaskSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Task
-        extra_kwargs = {"stage": {"required": False}}
+        extra_kwargs = {
+            "stage": {"required": False},
+            # The model allows 0, but 0 is not an estimate: "no estimate" is null.
+            "estimated_minutes": {"min_value": 1},
+        }
         fields = [
             "id",
             "project",
