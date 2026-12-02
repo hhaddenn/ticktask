@@ -23,10 +23,10 @@ As estimativas deste plano são **preliminares**, feitas pelo Claude para dar um
 | M1              | 7,5 h               |
 | M2              | 32 h                |
 | M3              | 24 h                |
-| M4              | 13 h                |
-| **MVP (M0–M4)** | **78,5 h**          |
+| M4              | 17 h                |
+| **MVP (M0–M4)** | **82,5 h**          |
 | M5 (Should)     | 33 h                |
-| **Total**       | **111,5 h**         |
+| **Total**       | **115,5 h**         |
 
 | #   | Marco | Tarefa                                                                                                                    | Requisito | Estimativa | Real    | Estado                |
 | --- | ----- | ------------------------------------------------------------------------------------------------------------------------- | --------- | ---------- | ------- | --------------------- |
@@ -60,8 +60,10 @@ As estimativas deste plano são **preliminares**, feitas pelo Claude para dar um
 | 24b | M3    | Estimativa no formulário da tarefa e estimado vs. real                                                                    | Must      | 2 h        | 1h15min | feito                 |
 | 25  | M3    | Preferências: bloco de arredondamento                                                                                     | Must      | 3 h        | 2h      | feito                 |
 | 26  | M4    | Dockerfiles do backend e do frontend (`arm64`)                                                                            |           | 4 h        | 1h      | feito                 |
-| 27  | M4    | Docker Compose e stack no Komodo (servir o `index.html` nas rotas do React Router), com builds automáticos `arm64`        |           | 3 h        |         | por fazer             |
-| 27b | M4    | Segurança de produção: throttling no login, settings seguros (cookies `Secure`, `CSRF_TRUSTED_ORIGINS`), `check --deploy` |           | 2 h        |         | por fazer             |
+| 27  | M4    | `nginx.conf` (`index.html` nas rotas do React Router, proxy de `/api/`) e Docker Compose de produção, testados no PC      |           | 3 h        | 1h      | feito                 |
+| 27b | M4    | Builds automáticos `arm64`: GitHub Actions para o GHCR                                                                    |           | 2 h        |         | por fazer             |
+| 27c | M4    | Stack no Komodo e primeiro deploy na Raspberry                                                                            |           | 2 h        |         | por fazer             |
+| 27d | M4    | Segurança de produção: throttling no login, settings seguros (cookies `Secure`, `CSRF_TRUSTED_ORIGINS`), `check --deploy` |           | 2 h        |         | por fazer             |
 | 28  | M4    | Cloudflare tunnel                                                                                                         |           | 2 h        |         | por fazer             |
 | 29  | M4    | Backup automático do Postgres                                                                                             |           | 2 h        |         | por fazer             |
 | 30  | M5    | Pomodoro: preferências, estados e notificações                                                                            | Should    | 8 h        |         | por fazer             |

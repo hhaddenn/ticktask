@@ -40,12 +40,16 @@ Os comandos do backend correm na pasta `backend/`, com o ambiente virtual ativo 
 | Linter / formatter | `ruff check .` + `ruff format .` | `npm run lint` + `npm run format` (verificar sem alterar: `npm run format:check`) |
 | Build | n/a | `npm run build` (gera `dist/`) |
 | Imagem Docker (na raiz) | `docker build -t ticktask-backend backend` | `docker build -t ticktask-frontend frontend` |
+| Stack de produção, teste local (na raiz) | build das duas imagens com os nomes do GHCR (`-t ghcr.io/hhaddenn/ticktask-backend:latest backend` e o mesmo para o frontend) + `docker compose -f docker-compose.prod.yml up -d --pull never`. App em `http://localhost:8090`; utilizador com `docker compose -f docker-compose.prod.yml exec backend python manage.py createsuperuser` | (incluído) |
 
 Notas:
 
 - O Postgres de dev está exposto na porta **5433** do PC (a 5432 está ocupada por um Postgres do sistema).
 - O contexto Docker de dev é o `desktop-linux` (Docker Desktop). Confirmar com `docker context ls` antes de comandos Docker: existe também um contexto `raspberry`.
 - Para testar as imagens em `arm64`, construir na própria Pi a partir do PC: `docker --context raspberry build ...` (build nativo, sem emulação). As imagens de teste apagam-se no fim com `docker --context raspberry image rm ...`.
+- A stack de produção lê as variáveis de um ficheiro gitignored (`.env.prod` na raiz, ou o caminho em `TICKTASK_ENV_FILE`); o que muda em produção está no fim do `backend/.env.example`. O `.env.prod` do PC é só para testes, com valores descartáveis.
+- `docker compose ... down` mantém a base de dados; `down -v` **apaga o volume**. No teste local não faz mal, mas **nunca usar `-v` na Pi**.
+- Não usar `docker compose config` sem `--quiet` para depurar: imprime as variáveis do `env_file` já resolvidas, incluindo os segredos.
 
 ## Estrutura
 
@@ -57,8 +61,10 @@ Notas:
   - `Dockerfile`: imagem de produção (gunicorn com 2 workers na porta 8000, utilizador não-root, `collectstatic` no build). Os estáticos (admin e DRF) são servidos pelo WhiteNoise. As migrações não correm na imagem (ficam para o Compose)
   - `requirements.txt` (produção, é o que a imagem instala) e `requirements-dev.txt` (inclui o primeiro com `-r` e junta as ferramentas de dev, como o `ruff`)
 - `docker-compose.dev.yml`: Postgres para desenvolvimento
+- `docker-compose.prod.yml`: stack de produção (projeto `ticktask`). `db`, `migrate` (corre as migrações a cada deploy e termina), `backend` e `frontend`, por esta ordem através de healthchecks e `depends_on`. Imagens do GHCR, com a tag em `BACKEND_IMAGE_TAG` / `FRONTEND_IMAGE_TAG` (`latest` por omissão, um SHA para rollback). Só o nginx é publicado, em `127.0.0.1:${TICKTASK_PORT:-8090}`
 - `frontend/`: aplicação React (Vite, JavaScript, ESLint, Prettier com tabs)
-  - `Dockerfile`: multi-stage, com o build em Node e o `dist/` servido pelo `nginx-unprivileged` (sem root, porta 8080). Ainda sem `nginx.conf`: o proxy de `/api/` e o `index.html` nas rotas do React Router ficam para a tarefa 27
+  - `Dockerfile`: multi-stage, com o build em Node e o `dist/` servido pelo `nginx-unprivileged` (sem root, porta 8080). Copia o `nginx.conf` do contexto (não da etapa de build)
+  - `nginx.conf`: serve o build com o `index.html` como recurso (rotas do React Router) e reencaminha `/api/`, `/admin/` e `/static/` para o `backend:8000`, com o `Host` original incluindo a porta (`$http_host`), por causa do CSRF (ADR 0004). Por isso a imagem só arranca dentro do Compose, onde existe o `backend`
   - `src/components/AppLayout.jsx`: cabeçalho (links Projects e Settings) e rotas, só depois do login. Chama o `useTimer` e mostra o aviso de sessão esquecida
   - `src/components/ui/buttonClasses.js`: as classes dos botões por variante, à parte do `Button`, para um `Link` poder ter o aspeto de botão (e o ficheiro `.jsx` só exportar componentes, por causa do Fast Refresh)
   - `src/pages/SettingsPage.jsx`: preferências (bloco de arredondamento). As opções em `ROUNDING_OPTIONS` têm de bater com o `RoundingBlock` do backend
