@@ -1,0 +1,19 @@
+# Secrets: the image may be pushed to a registry, and a file copied
+# into a layer stays there even if a later layer deletes it.
+.env
+.env.*
+
+# Not needed inside the image.
+Dockerfile
+.dockerignore
+
+# Installed for the host's architecture: some packages ship native binaries
+# that do not run on the Raspberry (arm64), so the image runs its own install.
+**/node_modules/
+
+# Build output from the host; the image builds its own.
+dist/
+
+# npm logs from the host.
+npm-debug.log*
+
