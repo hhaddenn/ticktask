@@ -33,17 +33,19 @@ Os comandos do backend correm na pasta `backend/`, com o ambiente virtual ativo 
 
 | Ação | Backend (`backend/`) | Frontend (`frontend/`) |
 | --- | --- | --- |
-| Instalar | `python -m venv .venv` + `pip install -r requirements.txt` + `cp .env.example .env` (gerar a `SECRET_KEY`) | `npm install` |
+| Instalar | `python -m venv .venv` + `pip install -r requirements-dev.txt` + `cp .env.example .env` (gerar a `SECRET_KEY`) | `npm install` |
 | Base de dados (dev) | `docker compose -f docker-compose.dev.yml up -d` (na raiz) + `python manage.py migrate` | n/a |
 | Correr em dev | `python manage.py runserver` (`http://localhost:8000`, admin em `/admin/`) | `npm run dev` (`http://localhost:5173`) |
 | Testes | `python manage.py test` | a definir (Vitest, quando houver componentes) |
 | Linter / formatter | `ruff check .` + `ruff format .` | `npm run lint` + `npm run format` (verificar sem alterar: `npm run format:check`) |
 | Build | n/a | `npm run build` (gera `dist/`) |
+| Imagem Docker (na raiz) | `docker build -t ticktask-backend backend` | `docker build -t ticktask-frontend frontend` |
 
 Notas:
 
 - O Postgres de dev está exposto na porta **5433** do PC (a 5432 está ocupada por um Postgres do sistema).
 - O contexto Docker de dev é o `desktop-linux` (Docker Desktop). Confirmar com `docker context ls` antes de comandos Docker: existe também um contexto `raspberry`.
+- Para testar as imagens em `arm64`, construir na própria Pi a partir do PC: `docker --context raspberry build ...` (build nativo, sem emulação). As imagens de teste apagam-se no fim com `docker --context raspberry image rm ...`.
 
 ## Estrutura
 
@@ -52,8 +54,11 @@ Notas:
   - `accounts/`: `User` próprio e a autenticação por sessão em `/api/auth/` (`me/`, `login/`, `logout/`). Preferências em `UserSettings` (por agora só o `rounding_minutes`, com os blocos em `RoundingBlock`), criadas no primeiro uso com `UserSettings.for_user(user)`, sem signal. API em `/api/settings/` (`GET` e `PATCH`, sem id no URL: o registo vem da sessão)
   - `projects/`: `Project`, `Stage` e `Task`, com a API em `/api/` (`projects/`, `stages/`, `tasks/`), incluindo arquivar projetos e mover tarefas no kanban. Tarefas e projetos trazem o total de horas lançadas (`logged_minutes`, anotado no `get_queryset`; o `POST`/`PATCH` voltam a ler o objeto para o incluir)
   - `timesheets/`: `TimeEntry` (sessão / lançamento de horas) e `TimerInterval` (período a correr), com as constraints do timer na base de dados (um timer aberto por utilizador, um intervalo a correr por sessão). API do timer em `/api/timer/` (`GET` devolve a sessão aberta, com `is_forgotten` se for de um dia anterior em Lisboa, ou 204 se não houver; `start/`, `pause/`, `resume/`, `stop/`), com a lógica em `services.py`, incluindo o arredondamento do total no stop, com o bloco das preferências do utilizador. O `stop/` aceita um `ended_at` opcional, para as sessões esquecidas: dá 400 se a hora for inválida (no futuro, ou antes do intervalo a correr) e 409 se a sessão estiver em pausa. Registos de horas em `/api/time-entries/` (`TimeEntryViewSet` + `TimeEntryRecordSerializer`): listar (`?task=`), criar registos manuais, corrigir (`PATCH`) e apagar. A sessão aberta não aparece aqui (404)
+  - `Dockerfile`: imagem de produção (gunicorn com 2 workers na porta 8000, utilizador não-root, `collectstatic` no build). Os estáticos (admin e DRF) são servidos pelo WhiteNoise. As migrações não correm na imagem (ficam para o Compose)
+  - `requirements.txt` (produção, é o que a imagem instala) e `requirements-dev.txt` (inclui o primeiro com `-r` e junta as ferramentas de dev, como o `ruff`)
 - `docker-compose.dev.yml`: Postgres para desenvolvimento
 - `frontend/`: aplicação React (Vite, JavaScript, ESLint, Prettier com tabs)
+  - `Dockerfile`: multi-stage, com o build em Node e o `dist/` servido pelo `nginx-unprivileged` (sem root, porta 8080). Ainda sem `nginx.conf`: o proxy de `/api/` e o `index.html` nas rotas do React Router ficam para a tarefa 27
   - `src/components/AppLayout.jsx`: cabeçalho (links Projects e Settings) e rotas, só depois do login. Chama o `useTimer` e mostra o aviso de sessão esquecida
   - `src/components/ui/buttonClasses.js`: as classes dos botões por variante, à parte do `Button`, para um `Link` poder ter o aspeto de botão (e o ficheiro `.jsx` só exportar componentes, por causa do Fast Refresh)
   - `src/pages/SettingsPage.jsx`: preferências (bloco de arredondamento). As opções em `ROUNDING_OPTIONS` têm de bater com o `RoundingBlock` do backend
