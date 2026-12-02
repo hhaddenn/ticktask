@@ -1,0 +1,78 @@
+# Production stack. Images are built by CI and pulled from GHCR; set
+# BACKEND_IMAGE_TAG / FRONTEND_IMAGE_TAG to a commit SHA to roll back.
+# The environment file is never committed (see backend/.env.example).
+
+# Explicit project name: volumes are prefixed with it, so the database volume
+# stays the same even if the stack runs from a different folder.
+name: ticktask
+
+services:
+    db:
+        image: postgres:17-alpine
+        restart: unless-stopped
+        env_file: ${TICKTASK_ENV_FILE:-./.env.prod}
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            # $$ escapes Compose interpolation: the variables are expanded by
+            # the shell inside the container, where env_file defines them.
+            test:
+                ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
+    # One-off job on every deploy: applies migrations and exits. Kept out of the
+    # image's CMD so the same image can run other commands (e.g. the scheduler).
+    migrate:
+        image: ghcr.io/hhaddenn/ticktask-backend:${BACKEND_IMAGE_TAG:-latest}
+        restart: "no"
+        env_file: ${TICKTASK_ENV_FILE:-./.env.prod}
+        command: ["python", "manage.py", "migrate", "--noinput"]
+        depends_on:
+            db:
+                condition: service_healthy
+
+    backend:
+        image: ghcr.io/hhaddenn/ticktask-backend:${BACKEND_IMAGE_TAG:-latest}
+        restart: unless-stopped
+        env_file: ${TICKTASK_ENV_FILE:-./.env.prod}
+        depends_on:
+            db:
+                condition: service_healthy
+            # migrate exits instead of staying up, so it can't be "healthy":
+            # wait for it to finish without errors.
+            migrate:
+                condition: service_completed_successfully
+        healthcheck:
+            # The request uses Host: localhost, so ALLOWED_HOSTS must keep
+            # "localhost" in production too, or the backend never turns healthy
+            # and nginx never starts. The slim image has no curl, hence Python.
+            test:
+                [
+                    "CMD",
+                    "python",
+                    "-c",
+                    "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/', timeout=3)",
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 20s
+
+    frontend:
+        image: ghcr.io/hhaddenn/ticktask-frontend:${FRONTEND_IMAGE_TAG:-latest}
+        restart: unless-stopped
+        # nginx resolves "backend" when it starts, and fails if it doesn't exist yet.
+        depends_on:
+            backend:
+                condition: service_healthy
+        # The only published port, bound to 127.0.0.1: reachable from the host
+        # (and the tunnel), not from the LAN. Docker's own firewall rules would
+        # bypass a host firewall if the IP were left out. db and backend are
+        # only reachable inside the Compose network.
+        ports:
+            - "127.0.0.1:${TICKTASK_PORT:-8090}:8080"
+
+volumes:
+    postgres_data:
