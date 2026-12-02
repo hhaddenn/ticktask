@@ -1,0 +1,25 @@
+# Secrets: the image may be pushed to a registry, and a file copied
+# into a layer stays there even if a later layer deletes it.
+.env
+.env.*
+
+# Local virtualenv: built for the host, reinstalled inside the image.
+.venv/
+
+# Caches at any depth (patterns are relative to the context root).
+**/__pycache__
+**/*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Local data, never shipped: a dev database, the image runs its own
+# collectstatic, and user uploads belong in a volume, not in the image.
+*.sqlite3
+**/staticfiles/
+**/media/
+requirements-dev.txt
+
+# Not needed inside the image.
+Dockerfile
+.dockerignore
+
