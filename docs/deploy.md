@@ -12,6 +12,8 @@ push para main ──► GitHub Actions ──► GHCR (imagens arm64: latest + 
                          ▼
    Raspberry: stack "ticktask" (docker-compose.prod.yml)
    db ─► migrate (termina) ─► backend ─► frontend (nginx) ─► 127.0.0.1:8090
+                                                                  ▲ HTTP
+browser ──HTTPS──► Cloudflare (HTTPS, HSTS, Access no /admin/) ──túnel──► cloudflared (Pi)
 ```
 
 - **Imagens:** construídas pelo workflow [docker-build.yml](../.github/workflows/docker-build.yml) a cada push para o `main`, publicadas em `ghcr.io/hhaddenn/ticktask-backend` e `-frontend` (pacotes públicos, sem segredos), com as tags `latest` e o SHA completo do commit.
@@ -28,6 +30,7 @@ push para main ──► GitHub Actions ──► GHCR (imagens arm64: latest + 
   | Auto update | desligado: o deploy é sempre manual |
 
 - **Porta:** só o nginx é publicado, em `127.0.0.1:8090`. Nada fica acessível na rede de casa.
+- **Acesso público:** `https://ticktask.hugo-hadden.com`, só através do Cloudflare Tunnel (ver a secção Cloudflare). Não há portas abertas no router.
 - **Segredos:** no gestor de passwords (item "Ticktask – produção") e no ambiente da stack no Komodo. Nunca no repo, nem em ficheiros soltos, nem colados em chats ou issues.
 - **Dados:** volume `ticktask_postgres_data`. Sobrevive a deploys e a recriações dos containers.
 
@@ -45,17 +48,27 @@ O que está ligado na app (tarefa 27d) e porquê:
 
 **Sem `CSRF_TRUSTED_ORIGINS`**, de propósito: React e API estão na mesma origem (ADR 0004). Se o login der 403 de CSRF em produção, a causa é o `X-Forwarded-Proto` não chegar como `https`, e não falta de origens confiáveis: corrigir o cabeçalho, nunca acrescentar o domínio a essa lista.
 
-**Limites:** o nginx confia no `X-Forwarded-Proto` porque só escuta em `127.0.0.1`. Publicar a porta 8090 na LAN deixaria qualquer pessoa na rede fingir HTTPS. E o login do `/admin/` é do Django, não do DRF: o throttling **não** o cobre.
+**Limites:** o nginx confia no `X-Forwarded-Proto` porque só escuta em `127.0.0.1`. Publicar a porta 8090 na LAN deixaria qualquer pessoa na rede fingir HTTPS. E o login do `/admin/` é do Django, não do DRF: o throttling **não** o cobre, por isso está atrás do Cloudflare Access (ver a secção Cloudflare).
 
-### Obrigatório na tarefa 28 (antes de abrir à internet)
+## Cloudflare
 
-Os avisos `security.W004` e `security.W008` foram silenciados com a promessa de que o Cloudflare trata deles. Até isto estar feito, essa promessa não é verdade:
+Configurado na tarefa 28. O túnel é o mesmo da app de finanças, **gerido no dashboard** (Zero Trust): o `/etc/cloudflared/config.yml` da Pi não é usado.
 
-- [ ] **Always Use HTTPS** ligado no Cloudflare (substitui o `SECURE_SSL_REDIRECT`, W008).
-- [ ] **HSTS** ligado no Cloudflare (substitui o `SECURE_HSTS_SECONDS`, W004). Começar com um `max-age` curto e sem `preload`: o browser guarda a regra e não há volta atrás enquanto ela durar.
-- [ ] **Cloudflare Access** no caminho `/admin/`, com código por email: o login do admin não tem throttling.
-- [ ] Confirmar com um pedido real que o `X-Forwarded-Proto: https` chega ao Django (login pelo domínio sem 403 de CSRF).
-- [ ] O domínio no `ALLOWED_HOSTS`, mantendo o `localhost` (healthcheck).
+| O quê | Onde no dashboard | Valor | Porquê |
+| --- | --- | --- | --- |
+| Rota do túnel | Zero Trust → Networks → Tunnels → Routes | `ticktask.hugo-hadden.com` → `http://127.0.0.1:8090` | HTTP porque o HTTPS termina na Cloudflare e o nginx só fala HTTP. `127.0.0.1` e não `localhost`: a porta só está publicada em IPv4, e `localhost` pode resolver para `::1`. O registo DNS é criado pela própria rota |
+| Access no admin | Zero Trust → Access → Applications → "Ticktask admin" | `ticktask.hugo-hadden.com/admin`, política Allow só para o meu email, One-time PIN, sessão de 24 h | o login do admin é do Django e não tem throttling: assim nem chega à Pi sem o código por email |
+| Always Use HTTPS | domínio → SSL/TLS → Edge Certificates | On (zona inteira) | substitui o `SECURE_SSL_REDIRECT` (`security.W008`) |
+| HSTS | domínio → SSL/TLS → Edge Certificates | 6 meses, include subdomains, sem preload (zona inteira) | substitui o `SECURE_HSTS_SECONDS` (`security.W004`) |
+
+- **Zona inteira:** o Always Use HTTPS e o HSTS valem para todos os subdomínios, incluindo a app de finanças. Mexer neles afeta tudo. Com o *include subdomains*, qualquer subdomínio novo tem de ter HTTPS desde o primeiro dia.
+- **Verificado de fora** (tarefa 28): `http://` dá 301 para `https://`; a resposta traz o HSTS e os cabeçalhos do nginx; `/admin/`, `/Admin/`, `/%61dmin/` e `/admin/login/` dão 302 para o Access; o login pelo domínio funciona (o `X-Forwarded-Proto: https` chega ao Django); a porta 8090 não responde pelo IP da Pi.
+
+### cloudflared na Pi
+
+- Serviço do systemd `cloudflared`, com o token do túnel no ficheiro do serviço (`/etc/systemd/system/cloudflared.service`). **Nunca** mostrar o `systemctl status` completo nem o ficheiro: o token dá controlo do túnel.
+- Instalado pelo repositório apt **stable** da Cloudflare (`pkg.cloudflare.com`, em `/etc/apt/sources.list.d/cloudflared.list`), por isso atualiza-se com `sudo apt update && sudo apt upgrade`. **Nunca** o repositório nightly (`next.pkg.cloudflare.com`): são builds de teste.
+- Depois de atualizar: `sudo systemctl restart cloudflared`. O reinício corta **as duas apps** durante alguns segundos. Confirmar a versão em Zero Trust → Tunnels → Connectors (não deve dizer "Unsupported").
 
 ## Fazer deploy de uma versão nova
 
@@ -98,12 +111,10 @@ A password nova vai para o gestor de passwords.
 
 ## Testar no browser
 
-A app só escuta em `127.0.0.1` na Pi. Duas formas de lá chegar:
-
-- **Pelo VNC:** browser da própria Pi em `http://localhost:8090`.
-- **Pelo PC, com um túnel SSH:** `ssh -L 8090:localhost:8090 <utilizador>@<pi>` (os valores estão em `docker context ls`, no contexto `raspberry`) e `http://localhost:8090` no browser do PC, enquanto a sessão SSH estiver aberta.
-
-Usar a mesma porta dos dois lados: o `Host` e o `Origin` têm de bater certo para o CSRF do Django passar.
+- **Pelo domínio:** `https://ticktask.hugo-hadden.com`. O `/admin/` pede primeiro o código da Cloudflare.
+- **Sem passar pela Cloudflare** (ex: o túnel em baixo): a app só escuta em `127.0.0.1` na Pi.
+  - **Pelo VNC:** browser da própria Pi em `http://localhost:8090`.
+  - **Pelo PC, com um túnel SSH:** `ssh -L 8090:localhost:8090 <utilizador>@<pi>` (os valores estão em `docker context ls`, no contexto `raspberry`) e `http://localhost:8090` no browser do PC, enquanto a sessão SSH estiver aberta. Usar a mesma porta dos dois lados: o `Host` e o `Origin` têm de bater certo para o CSRF do Django passar.
 
 ## Problemas conhecidos
 
