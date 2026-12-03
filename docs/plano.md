@@ -67,7 +67,7 @@ As estimativas deste plano são **preliminares**, feitas pelo Claude para dar um
 | 27c | M4    | Stack no Komodo e primeiro deploy na Raspberry                                                                            |           | 2 h        | 1h      | feito                 |
 | 27d | M4    | Segurança de produção: throttling no login, settings seguros (cookies `Secure`, `CSRF_TRUSTED_ORIGINS`), `check --deploy` |           | 2 h        | 1h30min | feito                 |
 | 28  | M4    | Cloudflare tunnel                                                                                                         |           | 2 h        | 30min   | feito                 |
-| 29  | M4    | Backup automático do Postgres                                                                                             |           | 2 h        |         | por fazer             |
+| 29  | M4    | Backup automático do Postgres                                                                                             |           | 2 h        | 1h      | feito                 |
 | 30  | M5    | Pomodoro: preferências, estados e notificações                                                                            | Should    | 8 h        |         | por fazer             |
 | 31  | M5    | Markdown estilo GitHub nas descrições                                                                                     | Should    | 2 h        |         | por fazer             |
 | 32  | M5    | Separador Documentos                                                                                                      | Should    | 4 h        |         | por fazer             |

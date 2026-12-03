@@ -65,6 +65,7 @@ Notas:
   - `Dockerfile`: imagem de produção (gunicorn com 2 workers na porta 8000, utilizador não-root, `collectstatic` no build). Os estáticos (admin e DRF) são servidos pelo WhiteNoise. As migrações não correm na imagem (ficam para o Compose)
   - `requirements.txt` (produção, é o que a imagem instala) e `requirements-dev.txt` (inclui o primeiro com `-r` e junta as ferramentas de dev, como o `ruff`)
 - `docker-compose.dev.yml`: Postgres para desenvolvimento
+- `ops/`: backup diário do Postgres na Pi: `backup-db.sh` (`pg_dump` dentro do container `db`, checksum, 14 dias) e as unidades do systemd `ticktask-backup.service` / `.timer` (03:45). A Pi corre cópias instaladas (`/usr/local/sbin/ticktask-backup` e `/etc/systemd/system/`): mudar estes ficheiros obriga a reinstalar, como está no deploy.md
 - `docker-compose.prod.yml`: stack de produção (projeto `ticktask`). `db`, `migrate` (corre as migrações a cada deploy e termina), `backend` e `frontend`, por esta ordem através de healthchecks e `depends_on`. Imagens do GHCR, com a tag em `BACKEND_IMAGE_TAG` / `FRONTEND_IMAGE_TAG` (`latest` por omissão, um SHA para rollback). Só o nginx é publicado, em `127.0.0.1:${TICKTASK_PORT:-8090}`
 - `frontend/`: aplicação React (Vite, JavaScript, ESLint, Prettier com tabs)
   - `Dockerfile`: multi-stage, com o build em Node e o `dist/` servido pelo `nginx-unprivileged` (sem root, porta 8080). Copia o `nginx.conf` do contexto (não da etapa de build)
