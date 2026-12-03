@@ -35,6 +35,8 @@ Não tenho um sítio único para os meus projetos e tarefas, para os bugs e suge
 - Comentários com data nas tarefas.
 - Etiquetas, filtros e pesquisa.
 - Relatórios de tempo por semana/mês.
+- Testes no CI (backend e frontend) antes de publicar as imagens, para nunca publicar uma imagem com testes a falhar.
+- Actions do GitHub fixadas por SHA, com o Dependabot a propor as atualizações (proteção contra tags de actions comprometidas).
 
 ## Won't (v1)
 

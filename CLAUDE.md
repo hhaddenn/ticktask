@@ -50,8 +50,11 @@ Notas:
 - A stack de produção lê as variáveis de um ficheiro gitignored (`.env.prod` na raiz, ou o caminho em `TICKTASK_ENV_FILE`); o que muda em produção está no fim do `backend/.env.example`. O `.env.prod` do PC é só para testes, com valores descartáveis.
 - `docker compose ... down` mantém a base de dados; `down -v` **apaga o volume**. No teste local não faz mal, mas **nunca usar `-v` na Pi**.
 - Não usar `docker compose config` sem `--quiet` para depurar: imprime as variáveis do `env_file` já resolvidas, incluindo os segredos.
+- As imagens de produção são construídas pelo CI a cada push para o `main` e publicadas no GHCR (`ghcr.io/hhaddenn/ticktask-backend` e `-frontend`, pacotes públicos, sem segredos). Cada uma tem as tags `latest` e o SHA completo do commit: para voltar a uma versão anterior, definir `BACKEND_IMAGE_TAG` / `FRONTEND_IMAGE_TAG` com o SHA. Os logs das Actions também são públicos: nunca imprimir segredos num workflow.
 
 ## Estrutura
+
+- `.github/workflows/docker-build.yml`: build e publicação das imagens. Corre em push para o `main` e à mão (`workflow_dispatch`), nunca em `pull_request`. Matriz `folder: [backend, frontend]` num runner `ubuntu-24.04-arm` (nativo, sem emulação). O token só tem `contents: read` e `packages: write`
 
 - `backend/`: projeto Django (API)
   - `config/`: settings, URLs, WSGI/ASGI (só configuração)
