@@ -1,0 +1,48 @@
+name: Docker images
+
+# Only pushes to main (and manual runs). Never on pull_request: in a public
+# repo anyone can open a PR, and this workflow can publish packages.
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+# The per-run GITHUB_TOKEN gets only what it needs: read the code and publish
+# to GHCR. Everything else is denied, limiting what a compromised action can do.
+permissions:
+    contents: read
+    packages: write
+
+jobs:
+    build:
+        # Native arm64 runner (the Raspberry's architecture): no emulation.
+        runs-on: ubuntu-24.04-arm
+        # One run per image, in parallel; the folder is also the image suffix.
+        strategy:
+            matrix:
+                folder: [backend, frontend]
+        steps:
+            - name: Check out the code
+              uses: actions/checkout@v7
+
+            - name: Set up Docker Buildx
+              uses: docker/setup-buildx-action@v4
+
+            - name: Log in to GHCR
+              uses: docker/login-action@v4
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Build and push the image
+              uses: docker/build-push-action@v7
+              with:
+                  context: ./${{ matrix.folder }}
+                  platforms: linux/arm64
+                  push: true
+                  # latest is what docker-compose.prod.yml pulls by default; the
+                  # SHA tag stays tied to this commit, for rollbacks.
+                  tags: |
+                      ghcr.io/hhaddenn/ticktask-${{ matrix.folder }}:latest
+                      ghcr.io/hhaddenn/ticktask-${{ matrix.folder }}:${{ github.sha }}
