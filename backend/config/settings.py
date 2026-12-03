@@ -38,6 +38,13 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 # the X-CSRFToken header, and every POST would get a 403.
 SESSION_COOKIE_SECURE = SECURE_COOKIES
 CSRF_COOKIE_SECURE = SECURE_COOKIES
+# Own names, not Django's defaults: other apps on the same parent domain can
+# set cookies for every subdomain (Domain=.hugo-hadden.com). The finance app
+# did exactly that with its csrftoken, so the browser sent two "csrftoken"
+# cookies, React read one, Django the other, and every POST got a 403.
+# frontend/src/api.js reads the CSRF cookie by this name.
+CSRF_COOKIE_NAME = "ticktask_csrftoken"
+SESSION_COOKIE_NAME = "ticktask_sessionid"
 # Accepted on purpose, so that `check --deploy` stays clean and a NEW warning
 # stands out. Each one is a promise that something else handles it:
 #   mail.E001      no email is sent yet; remove when task 34 adds email.

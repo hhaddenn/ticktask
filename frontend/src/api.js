@@ -13,7 +13,9 @@ export async function apiFetch(path, { method = "GET", body } = {}) {
 
 	if (method !== "GET") {
 		headers["Content-Type"] = "application/json";
-		headers["X-CSRFToken"] = getCookie("csrftoken");
+		// Must match CSRF_COOKIE_NAME in the Django settings: not the default
+		// "csrftoken", which other apps on the domain can also set.
+		headers["X-CSRFToken"] = getCookie("ticktask_csrftoken");
 	}
 
 	const response = await fetch(path, {

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -71,7 +72,7 @@ class AuthApiTests(APITestCase):
         # Same flow as the React app: /me/ sets the csrftoken cookie (even on 403),
         # then the token is copied into the X-CSRFToken header.
         client.get(reverse("me"))
-        token = client.cookies["csrftoken"].value
+        token = client.cookies[settings.CSRF_COOKIE_NAME].value
         response = client.post(
             reverse("login"),
             {"username": self.username, "password": self.password},
@@ -101,7 +102,7 @@ class AuthApiTests(APITestCase):
         client = APIClient(enforce_csrf_checks=True)
         # Get the csrftoken cookie, like the React app does on load.
         client.get(reverse("me"))
-        token = client.cookies["csrftoken"].value
+        token = client.cookies[settings.CSRF_COOKIE_NAME].value
         response = client.post(
             reverse("login"),
             {"username": self.username, "password": self.password},
@@ -122,7 +123,7 @@ class AuthApiTests(APITestCase):
         client = APIClient(enforce_csrf_checks=True)
         # Get the csrftoken cookie, like the React app does on load.
         client.get(reverse("me"))
-        token = client.cookies["csrftoken"].value
+        token = client.cookies[settings.CSRF_COOKIE_NAME].value
         response = client.post(
             reverse("login"),
             {"username": self.username, "password": self.password},
@@ -145,7 +146,7 @@ class AuthApiTests(APITestCase):
         client = APIClient(enforce_csrf_checks=True)
         # Get the csrftoken cookie, like the React app does on load.
         client.get(reverse("me"))
-        token = client.cookies["csrftoken"].value
+        token = client.cookies[settings.CSRF_COOKIE_NAME].value
         response = client.post(
             reverse("login"),
             {"username": self.username, "password": self.password},
