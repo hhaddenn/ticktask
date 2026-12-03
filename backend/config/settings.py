@@ -18,16 +18,39 @@ import environ
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Environment settings
-env = environ.Env(DEBUG=(bool, False), ALLOWED_HOSTS=(list, []))
+env = environ.Env(DEBUG=(bool, False), ALLOWED_HOSTS=(list, []), SECURE_COOKIES=(bool, True))
 environ.Env.read_env(BASE_DIR / ".env")
 
+SECURE_COOKIES = env("SECURE_COOKIES")
 DEBUG = env("DEBUG")
 SECRET_KEY = env("SECRET_KEY")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
+# Behind Cloudflare -> cloudflared -> nginx, Django only ever sees plain HTTP.
+# This header (forwarded by nginx) tells it the browser used HTTPS, so
+# request.is_secure() is right and the CSRF Origin check matches
+# https://<domain>. Safe only because nginx is reachable from the Pi alone
+# (127.0.0.1): anyone who can reach it directly can fake this header.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# Cookies marked Secure never leave the browser over plain HTTP (e.g. the
+# first http:// request, before Cloudflare redirects it). SECURE_COOKIES
+# defaults to True, so a missing variable fails closed; only dev turns it off.
+# Do NOT add CSRF_COOKIE_HTTPONLY: React reads the csrftoken cookie to send
+# the X-CSRFToken header, and every POST would get a 403.
+SESSION_COOKIE_SECURE = SECURE_COOKIES
+CSRF_COOKIE_SECURE = SECURE_COOKIES
+# Accepted on purpose, so that `check --deploy` stays clean and a NEW warning
+# stands out. Each one is a promise that something else handles it:
+#   mail.E001      no email is sent yet; remove when task 34 adds email.
+#   security.W004  HSTS is set by Cloudflare, which talks to the browser.
+#   security.W008  Cloudflare's "Always Use HTTPS" redirects; a Django
+#                  redirect would also break the http:// healthcheck.
+# W004 and W008 are only true once Cloudflare is configured (docs/deploy.md).
+SILENCED_SYSTEM_CHECKS = ["mail.E001", "security.W004", "security.W008"]
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_THROTTLE_RATES": {"login": "5/min"},
 }
 
 

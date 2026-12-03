@@ -1,12 +1,13 @@
 from django.contrib.auth import authenticate, login, logout
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import generics, status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .models import UserSettings
 from .serializers import UserSettingsSerializer
+from .throttles import LoginRateThrottle
 
 
 # The React app has no Django templates, so nothing else would send the
@@ -21,6 +22,7 @@ def me(request):
 @api_view(["POST"])
 # The project default is IsAuthenticated, but whoever is logging in has no session yet.
 @permission_classes([AllowAny])
+@throttle_classes([LoginRateThrottle])
 # DRF only checks CSRF for users who are already authenticated, so the login
 # would be unprotected (login CSRF). It must stay BELOW @api_view: @api_view
 # marks the view as csrf_exempt, and a @csrf_protect above it skips the check.
