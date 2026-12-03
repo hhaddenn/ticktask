@@ -31,6 +31,32 @@ push para main ──► GitHub Actions ──► GHCR (imagens arm64: latest + 
 - **Segredos:** no gestor de passwords (item "Ticktask – produção") e no ambiente da stack no Komodo. Nunca no repo, nem em ficheiros soltos, nem colados em chats ou issues.
 - **Dados:** volume `ticktask_postgres_data`. Sobrevive a deploys e a recriações dos containers.
 
+## Segurança
+
+O que está ligado na app (tarefa 27d) e porquê:
+
+| O quê | Onde | Porquê |
+| --- | --- | --- |
+| `SECURE_PROXY_SSL_HEADER` | `settings.py` + `nginx.conf` | atrás de Cloudflare → cloudflared → nginx, o Django só vê HTTP. O nginx passa adiante o `X-Forwarded-Proto` que recebe, e o Django usa-o para saber que o browser usou HTTPS. Sem isto, o CSRF rejeita todos os POST (o `Origin` é `https://`, o Django calcularia `http://`) |
+| Cookies `Secure` | `settings.py`, variável `SECURE_COOKIES` | a `sessionid` e a `csrftoken` nunca saem do browser por HTTP. Por omissão `true` (fail closed): em produção **não se define** |
+| Throttling no login | `accounts/throttles.py` | 5 tentativas por minuto, **num só contador para todos** (há um só utilizador). Com 2 workers do gunicorn, na prática até 10/min |
+| Cabeçalhos de segurança | `nginx.conf`, `location /` | o React é servido pelo nginx e não passava pelo Django: `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` |
+| `check --deploy` limpo | `SILENCED_SYSTEM_CHECKS` | os 3 avisos aceites estão explicados no `settings.py` |
+
+**Sem `CSRF_TRUSTED_ORIGINS`**, de propósito: React e API estão na mesma origem (ADR 0004). Se o login der 403 de CSRF em produção, a causa é o `X-Forwarded-Proto` não chegar como `https`, e não falta de origens confiáveis: corrigir o cabeçalho, nunca acrescentar o domínio a essa lista.
+
+**Limites:** o nginx confia no `X-Forwarded-Proto` porque só escuta em `127.0.0.1`. Publicar a porta 8090 na LAN deixaria qualquer pessoa na rede fingir HTTPS. E o login do `/admin/` é do Django, não do DRF: o throttling **não** o cobre.
+
+### Obrigatório na tarefa 28 (antes de abrir à internet)
+
+Os avisos `security.W004` e `security.W008` foram silenciados com a promessa de que o Cloudflare trata deles. Até isto estar feito, essa promessa não é verdade:
+
+- [ ] **Always Use HTTPS** ligado no Cloudflare (substitui o `SECURE_SSL_REDIRECT`, W008).
+- [ ] **HSTS** ligado no Cloudflare (substitui o `SECURE_HSTS_SECONDS`, W004). Começar com um `max-age` curto e sem `preload`: o browser guarda a regra e não há volta atrás enquanto ela durar.
+- [ ] **Cloudflare Access** no caminho `/admin/`, com código por email: o login do admin não tem throttling.
+- [ ] Confirmar com um pedido real que o `X-Forwarded-Proto: https` chega ao Django (login pelo domínio sem 403 de CSRF).
+- [ ] O domínio no `ALLOWED_HOSTS`, mantendo o `localhost` (healthcheck).
+
 ## Fazer deploy de uma versão nova
 
 1. Push para o `main`.
@@ -87,6 +113,8 @@ Usar a mesma porta dos dois lados: o `Host` e o `Origin` têm de bater certo par
 | Stack "unhealthy" com todos os serviços a funcionar | o `migrate` (`Exited (0)`) não está em "Ignore services" | acrescentar `migrate` ao campo |
 | `backend` fica `(unhealthy)` | falta `localhost` no `ALLOWED_HOSTS` (o healthcheck pede `http://localhost:8000/api/health/`) | corrigir o ambiente e Deploy |
 | `migrate` com `Exited (1)` e `password authentication failed` | a password na `DATABASE_URL` não bate com a `POSTGRES_PASSWORD` | corrigir o ambiente. Se for o primeiro deploy, o Postgres guardou a password errada ao criar a base de dados: só se resolve apagando o volume, o que **só é aceitável sem dados** |
+| Login dá "An error occurred" e a API responde 429 | o throttling: 5 tentativas por minuto, contadas para todos | esperar um minuto. Se continuar, alguém está a tentar passwords: ver os logs do `backend` |
+| Login dá 403 (CSRF) pelo domínio, mas funciona em `localhost:8090` | o `X-Forwarded-Proto` não chega como `https` ao Django | ver a secção Segurança. Nunca resolver com `CSRF_TRUSTED_ORIGINS` |
 
 ## Nunca
 
