@@ -51,6 +51,7 @@ Notas:
 - `docker compose ... down` mantém a base de dados; `down -v` **apaga o volume**. No teste local não faz mal, mas **nunca usar `-v` na Pi**.
 - Não usar `docker compose config` sem `--quiet` para depurar: imprime as variáveis do `env_file` já resolvidas, incluindo os segredos.
 - As imagens de produção são construídas pelo CI a cada push para o `main` e publicadas no GHCR (`ghcr.io/hhaddenn/ticktask-backend` e `-frontend`, pacotes públicos, sem segredos). Cada uma tem as tags `latest` e o SHA completo do commit: para voltar a uma versão anterior, definir `BACKEND_IMAGE_TAG` / `FRONTEND_IMAGE_TAG` com o SHA. Os logs das Actions também são públicos: nunca imprimir segredos num workflow.
+- Produção: stack `ticktask` no Komodo, com o Compose vindo do Git e deploy **manual** (auto update desligado). Como fazer deploy, rollback, criar utilizadores e os problemas conhecidos estão em [docs/deploy.md](docs/deploy.md). Na Pi, os comandos do Compose usam o nome do projeto: `docker compose -p ticktask ...`.
 
 ## Estrutura
 
