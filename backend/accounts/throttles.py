@@ -12,7 +12,7 @@ from rest_framework.throttling import SimpleRateThrottle
 # Known limit: the default cache lives in each gunicorn worker's memory, so
 # with 2 workers the real limit is up to twice the rate.
 #
-# Multi-user (milestone M6, task 41): a global counter would let one attacker
+# Multi-user (milestone M5, task 37): a global counter would let one attacker
 # lock everyone out. Switch get_cache_key to the real client IP
 # (CF-Connecting-IP, set by Cloudflare) and the username.
 class LoginRateThrottle(SimpleRateThrottle):

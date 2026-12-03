@@ -41,7 +41,8 @@ O que está ligado na app (tarefa 27d) e porquê:
 | O quê | Onde | Porquê |
 | --- | --- | --- |
 | `SECURE_PROXY_SSL_HEADER` | `settings.py` + `nginx.conf` | atrás de Cloudflare → cloudflared → nginx, o Django só vê HTTP. O nginx passa adiante o `X-Forwarded-Proto` que recebe, e o Django usa-o para saber que o browser usou HTTPS. Sem isto, o CSRF rejeita todos os POST (o `Origin` é `https://`, o Django calcularia `http://`) |
-| Cookies `Secure` | `settings.py`, variável `SECURE_COOKIES` | a `sessionid` e a `csrftoken` nunca saem do browser por HTTP. Por omissão `true` (fail closed): em produção **não se define** |
+| Cookies `Secure` | `settings.py`, variável `SECURE_COOKIES` | a `ticktask_sessionid` e a `ticktask_csrftoken` nunca saem do browser por HTTP. Por omissão `true` (fail closed): em produção **não se define** |
+| Nomes próprios das cookies | `settings.py` (`CSRF_COOKIE_NAME`, `SESSION_COOKIE_NAME`) + `frontend/src/api.js` | `ticktask_csrftoken` e `ticktask_sessionid`, e não os nomes por omissão do Django: a app de finanças põe a `csrftoken` dela em todo o `.hugo-hadden.com`, e com o mesmo nome o browser mandava duas cookies e todos os POST davam 403 |
 | Throttling no login | `accounts/throttles.py` | 5 tentativas por minuto, **num só contador para todos** (há um só utilizador). Com 2 workers do gunicorn, na prática até 10/min |
 | Cabeçalhos de segurança | `nginx.conf`, `location /` | o React é servido pelo nginx e não passava pelo Django: `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` |
 | `check --deploy` limpo | `SILENCED_SYSTEM_CHECKS` | os 3 avisos aceites estão explicados no `settings.py` |
@@ -212,6 +213,7 @@ Se o dump for de uma versão com outras migrações, fazer também rollback das 
 | `backend` fica `(unhealthy)` | falta `localhost` no `ALLOWED_HOSTS` (o healthcheck pede `http://localhost:8000/api/health/`) | corrigir o ambiente e Deploy |
 | `migrate` com `Exited (1)` e `password authentication failed` | a password na `DATABASE_URL` não bate com a `POSTGRES_PASSWORD` | corrigir o ambiente. Se for o primeiro deploy, o Postgres guardou a password errada ao criar a base de dados: só se resolve apagando o volume, o que **só é aceitável sem dados** |
 | Login dá "An error occurred" e a API responde 429 | o throttling: 5 tentativas por minuto, contadas para todos | esperar um minuto. Se continuar, alguém está a tentar passwords: ver os logs do `backend` |
+| Todos os POST dão 403 com `CSRF token from the 'X-Csrftoken' HTTP header incorrect`, só nalguns browsers (numa janela anónima funciona) | cookies de outra app do domínio com o mesmo nome (aconteceu com a `csrftoken` da app de finanças, Domain `.hugo-hadden.com`) | DevTools → Cookies: procurar nomes repetidos. O Ticktask usa nomes próprios (`ticktask_*`) por isso; se voltar a acontecer, ver se algum nome voltou ao padrão do Django |
 | Login dá 403 (CSRF) pelo domínio, mas funciona em `localhost:8090` | o `X-Forwarded-Proto` não chega como `https` ao Django | ver a secção Segurança. Nunca resolver com `CSRF_TRUSTED_ORIGINS` |
 
 ## Nunca

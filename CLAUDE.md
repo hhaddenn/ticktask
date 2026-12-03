@@ -10,7 +10,7 @@ Os guias referidos nelas estão em ~/Desktop/Projects/devHelper/docs/.
 - **O que é:** gestão de projetos, tarefas e backlog (bugs e sugestões recebidos por email), com registo de horas e timer por tarefa. Vista kanban com drag and drop, inspirada no Odoo.
 - **Tipo:** pessoal
 - **Cliente:** nenhum, é para mim
-- **Estado:** desenvolvimento (M4: deploy na Raspberry)
+- **Estado:** em produção (MVP feito); desenvolvimento do M5 (contas de utilizador)
 
 ## Âmbito (pessoal)
 
@@ -58,7 +58,7 @@ Notas:
 - `.github/workflows/docker-build.yml`: build e publicação das imagens. Corre em push para o `main` e à mão (`workflow_dispatch`), nunca em `pull_request`. Matriz `folder: [backend, frontend]` num runner `ubuntu-24.04-arm` (nativo, sem emulação). O token só tem `contents: read` e `packages: write`
 
 - `backend/`: projeto Django (API)
-  - `config/`: settings, URLs, WSGI/ASGI (só configuração). Segurança de produção no `settings.py`: `SECURE_PROXY_SSL_HEADER` (o Django confia no `X-Forwarded-Proto` do nginx), cookies `Secure` pela variável `SECURE_COOKIES` (por omissão `true`; só o dev a põe a `false`) e os avisos aceites em `SILENCED_SYSTEM_CHECKS`. **Sem `CSRF_TRUSTED_ORIGINS`**: com a mesma origem e o cabeçalho do proxy certo, não é preciso (os testes em `accounts/tests.py` provam-no). Nunca ligar o `CSRF_COOKIE_HTTPONLY`: o React lê a `csrftoken`
+  - `config/`: settings, URLs, WSGI/ASGI (só configuração). Segurança de produção no `settings.py`: `SECURE_PROXY_SSL_HEADER` (o Django confia no `X-Forwarded-Proto` do nginx), cookies `Secure` pela variável `SECURE_COOKIES` (por omissão `true`; só o dev a põe a `false`) e os avisos aceites em `SILENCED_SYSTEM_CHECKS`. **Sem `CSRF_TRUSTED_ORIGINS`**: com a mesma origem e o cabeçalho do proxy certo, não é preciso (os testes em `accounts/tests.py` provam-no). Cookies com nomes próprios, `ticktask_csrftoken` e `ticktask_sessionid` (`CSRF_COOKIE_NAME` / `SESSION_COOKIE_NAME`): a app de finanças põe a `csrftoken` dela em todo o domínio, e com nomes iguais todos os POST davam 403. O `frontend/src/api.js` lê a cookie por esse nome. Nunca ligar o `CSRF_COOKIE_HTTPONLY`: o React lê a `ticktask_csrftoken`
   - `accounts/`: `User` próprio e a autenticação por sessão em `/api/auth/` (`me/`, `login/`, `logout/`). Preferências em `UserSettings` (por agora só o `rounding_minutes`, com os blocos em `RoundingBlock`), criadas no primeiro uso com `UserSettings.for_user(user)`, sem signal. API em `/api/settings/` (`GET` e `PATCH`, sem id no URL: o registo vem da sessão). O login tem throttling em `throttles.py` (`LoginRateThrottle`, `5/min`, **um contador global** e não por IP; ver o comentário da classe). Os testes que fazem login limpam a cache no `setUp`, senão o contador passa de um teste para o outro
   - `projects/`: `Project`, `Stage` e `Task`, com a API em `/api/` (`projects/`, `stages/`, `tasks/`), incluindo arquivar projetos e mover tarefas no kanban. Tarefas e projetos trazem o total de horas lançadas (`logged_minutes`, anotado no `get_queryset`; o `POST`/`PATCH` voltam a ler o objeto para o incluir)
   - `timesheets/`: `TimeEntry` (sessão / lançamento de horas) e `TimerInterval` (período a correr), com as constraints do timer na base de dados (um timer aberto por utilizador, um intervalo a correr por sessão). API do timer em `/api/timer/` (`GET` devolve a sessão aberta, com `is_forgotten` se for de um dia anterior em Lisboa, ou 204 se não houver; `start/`, `pause/`, `resume/`, `stop/`), com a lógica em `services.py`, incluindo o arredondamento do total no stop, com o bloco das preferências do utilizador. O `stop/` aceita um `ended_at` opcional, para as sessões esquecidas: dá 400 se a hora for inválida (no futuro, ou antes do intervalo a correr) e 409 se a sessão estiver em pausa. Registos de horas em `/api/time-entries/` (`TimeEntryViewSet` + `TimeEntryRecordSerializer`): listar (`?task=`), criar registos manuais, corrigir (`PATCH`) e apagar. A sessão aberta não aparece aqui (404)
@@ -84,7 +84,7 @@ Notas:
 
 ## Regras específicas deste projeto
 
-- Um só utilizador (eu). Nada de multi-utilizador na v1.
+- Multi-utilizador a partir do M5 (contas individuais, cada pessoa só vê os seus dados; sem equipas nem partilha). **Até a tarefa 30 (isolamento dos dados) estar feita, só eu tenho conta**: não criar utilizadores para outras pessoas, nem pelo admin.
 - O tempo do timer é calculado no servidor (`started_at` / `ended_at`), nunca contado no browser.
 
 ## Ao começar uma tarefa do plano

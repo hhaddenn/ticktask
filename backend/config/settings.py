@@ -47,7 +47,7 @@ CSRF_COOKIE_NAME = "ticktask_csrftoken"
 SESSION_COOKIE_NAME = "ticktask_sessionid"
 # Accepted on purpose, so that `check --deploy` stays clean and a NEW warning
 # stands out. Each one is a promise that something else handles it:
-#   mail.E001      no email is sent yet; remove when task 34 adds email.
+#   mail.E001      no email is sent yet; remove when task 33 adds email.
 #   security.W004  HSTS is set by Cloudflare, which talks to the browser.
 #   security.W008  Cloudflare's "Always Use HTTPS" redirects; a Django
 #                  redirect would also break the http:// healthcheck.
