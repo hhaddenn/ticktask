@@ -1,0 +1,14 @@
+[Unit]
+Description=Ticktask - daily backup schedule
+
+[Timer]
+# Every day at 03:45, 30 minutes after the finance app's backup (03:15),
+# so the two dumps don't compete for the SD card.
+OnCalendar=*-*-* 03:45:00
+# If the Pi was off at 03:45, run as soon as it boots instead of skipping
+# that day.
+Persistent=true
+
+[Install]
+# Started with the other timers at boot, once enabled.
+WantedBy=timers.target
