@@ -33,9 +33,7 @@ Decidido a 2026-12-03, depois do MVP: a app vai ser usada por mais pessoas (pouc
 - **Isolamento dos dados:** cada pessoa só vê e altera os seus projetos, tarefas e registos de horas. É a primeira tarefa: ninguém além de mim entra antes dela.
 - **Apagar** projetos e tarefas.
 - **Etapas personalizáveis** (já nas Should): cada pessoa define as colunas dos seus projetos.
-- **Registo por convite** (sem registo aberto), com verificação do email.
-- **Login em dois passos** com código por email e **recuperação da password**, como na app de finanças (mas com sessões do Django, não JWT).
-- **Throttling do login por IP real e por utilizador**, em vez do contador global.
+- **Login pelo sesame** (decidido a 2026-12-04): a conta única das minhas apps, por OpenID Connect. O registo por convite, o 2FA, a recuperação da password e os limites de tentativas passam a ser do sesame, e não do Ticktask. Ver as tarefas S1 a S5 do [plano](docs/plano.md).
 - **Instalar no telemóvel** como app, a partir do site (PWA), como a app de finanças.
 
 ## Could
@@ -53,7 +51,7 @@ Decidido a 2026-12-03, depois do MVP: a app vai ser usada por mais pessoas (pouc
 ## Won't (v1)
 
 - Equipas e permissões partilhadas (cada pessoa só vê os seus projetos; contas individuais entram no M5, ver abaixo).
-- SSO e login com Google.
+- Login com Google (o login entre apps é o do sesame).
 - Dependências entre tarefas (no Gantt).
 - Faturação (emitir faturas a partir das horas).
 - App mobile nativa (antes disso: web responsiva e PWA).
@@ -62,7 +60,7 @@ Decidido a 2026-12-03, depois do MVP: a app vai ser usada por mais pessoas (pouc
 ## Fases futuras
 
 1. ~~**Utilizadores**~~: passou para o M5 (ver "Contas de utilizador" acima e o [plano](docs/plano.md)).
-2. **SSO com a app de finanças:** contas partilhadas entre as apps, com contas próprias e login Google como opção. Decisão a registar num ADR próprio.
+2. ~~**SSO com a app de finanças**~~: passou para o M5, através do sesame (fornecedor de contas próprio, sem login Google). Ver "Contas de utilizador" acima.
 3. **Tickets vindos de outras apps:** os forms de bugs e sugestões das minhas apps criam entradas no backlog através de um endpoint da API (ex: `POST /api/tickets/`), com uma chave por app.
 
 ## Decisões tomadas
