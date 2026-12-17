@@ -1,0 +1,4 @@
+# Local development only: production dependencies plus dev tools.
+# The Docker image installs requirements.txt, never this file.
+-r requirements.txt
+ruff==0.17.4

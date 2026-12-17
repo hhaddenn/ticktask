@@ -39,7 +39,7 @@ function App() {
 	async function handleLogout() {
 		try {
 			await apiFetch("/api/auth/logout/", { method: "POST" });
-			// Only after the server confirms: the sessionid cookie is HttpOnly, so
+			// Only after the server confirms: the session cookie (ticktask_sessionid) is HttpOnly, so
 			// only the server can end the session. Clearing the user on failure
 			// would show "logged out" while the session is still alive.
 			setUser(null);

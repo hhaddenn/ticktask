@@ -1,0 +1,12 @@
+[Unit]
+Description=Ticktask - daily PostgreSQL backup
+# The dump runs through docker compose exec, so Docker must be up.
+Requires=docker.service
+After=docker.service
+
+[Service]
+# Runs once and exits; started by ticktask-backup.timer.
+Type=oneshot
+# Installed copy of ops/backup-db.sh, in a root-only folder (never /tmp or
+# a user-writable clone: this runs as root).
+ExecStart=/bin/sh /usr/local/sbin/ticktask-backup

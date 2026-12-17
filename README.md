@@ -28,6 +28,16 @@ Não tenho um sítio único para os meus projetos e tarefas, para os bugs e suge
 - **Datas limite:** data limite numa tarefa e email de aviso quando se aproxima.
 - **Etapas personalizáveis** (como no Odoo): criar, renomear, apagar e reordenar as colunas de cada projeto, e escolher qual é a "Feito". Só se apagam etapas vazias, e nunca a última.
 
+## Contas de utilizador (M5)
+
+Decidido a 2026-12-03, depois do MVP: a app vai ser usada por mais pessoas (poucas, conhecidas), por isso as contas passam à frente das Should.
+
+- **Isolamento dos dados:** cada pessoa só vê e altera os seus projetos, tarefas e registos de horas. É a primeira tarefa: ninguém além de mim entra antes dela.
+- **Apagar** projetos e tarefas.
+- **Etapas personalizáveis** (já nas Should): cada pessoa define as colunas dos seus projetos.
+- **Login pelo sesame** (decidido a 2026-12-04): a conta única das minhas apps, por OpenID Connect. O registo por convite, o 2FA, a recuperação da password e os limites de tentativas passam a ser do sesame, e não do Ticktask. Ver as tarefas S1 a S5 do [plano](docs/plano.md).
+- **Instalar no telemóvel** como app, a partir do site (PWA), como a app de finanças.
+
 ## Could
 
 - Marcar checkboxes das descrições com um clique.
@@ -37,11 +47,13 @@ Não tenho um sítio único para os meus projetos e tarefas, para os bugs e suge
 - Comentários com data nas tarefas.
 - Etiquetas, filtros e pesquisa.
 - Relatórios de tempo por semana/mês.
+- Testes no CI (backend e frontend) antes de publicar as imagens, para nunca publicar uma imagem com testes a falhar.
+- Actions do GitHub fixadas por SHA, com o Dependabot a propor as atualizações (proteção contra tags de actions comprometidas).
 
 ## Won't (v1)
 
-- Multi-utilizador, equipas e permissões.
-- SSO e login com Google.
+- Equipas e permissões partilhadas (cada pessoa só vê os seus projetos; contas individuais entram no M5, ver abaixo).
+- Login com Google (o login entre apps é o do sesame).
 - Dependências entre tarefas (no Gantt).
 - Faturação (emitir faturas a partir das horas).
 - App mobile nativa (antes disso: web responsiva e PWA).
@@ -49,8 +61,8 @@ Não tenho um sítio único para os meus projetos e tarefas, para os bugs e suge
 
 ## Fases futuras
 
-1. **Utilizadores:** contas na app. Cada projeto já tem um dono (`owner`) desde a v1, para não ter de refazer o modelo.
-2. **SSO com a app de finanças:** contas partilhadas entre as apps, com contas próprias e login Google como opção. Decisão a registar num ADR próprio.
+1. ~~**Utilizadores**~~: passou para o M5 (ver "Contas de utilizador" acima e o [plano](docs/plano.md)).
+2. ~~**SSO com a app de finanças**~~: passou para o M5, através do sesame (fornecedor de contas próprio, sem login Google). Ver "Contas de utilizador" acima.
 3. **Tickets vindos de outras apps:** os forms de bugs e sugestões das minhas apps criam entradas no backlog através de um endpoint da API (ex: `POST /api/tickets/`), com uma chave por app.
 
 ## Decisões tomadas
