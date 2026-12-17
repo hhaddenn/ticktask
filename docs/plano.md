@@ -8,6 +8,7 @@
 | M1    | Backend e frontend a correr em dev, ligados um ao outro                                                        |      |
 | M2    | Projetos e tarefas em kanban com drag and drop                                                                 |      |
 | M3    | Timer e registo de tempo, com totais                                                                           |      |
+| M3b   | Usabilidade: tarefas concluídas, duração em horas e milestones                                                 |      |
 | M4    | Deploy na Raspberry                                                                                            |      |
 | M5    | Funcionalidades Should: pomodoro, markdown, documentos, backlog, avisos de data limite, etapas personalizáveis |      |
 
@@ -23,10 +24,11 @@ As estimativas deste plano são **preliminares**, feitas pelo Claude para dar um
 | M1              | 7,5 h               |
 | M2              | 32 h                |
 | M3              | 24 h                |
+| M3b             | 16 h                |
 | M4              | 13 h                |
-| **MVP (M0–M4)** | **78,5 h**          |
+| **MVP (M0–M4)** | **94,5 h**          |
 | M5 (Should)     | 33 h                |
-| **Total**       | **111,5 h**         |
+| **Total**       | **127,5 h**         |
 
 | #   | Marco | Tarefa                                                                                                                    | Requisito | Estimativa | Real    | Estado                |
 | --- | ----- | ------------------------------------------------------------------------------------------------------------------------- | --------- | ---------- | ------- | --------------------- |
@@ -59,6 +61,12 @@ As estimativas deste plano são **preliminares**, feitas pelo Claude para dar um
 | 24  | M3    | Totais de horas por tarefa e por projeto                                                                                  | Must      | 4 h        | 3h30min | feito                 |
 | 24b | M3    | Estimativa no formulário da tarefa e estimado vs. real                                                                    | Must      | 2 h        | 1h15min | feito                 |
 | 25  | M3    | Preferências: bloco de arredondamento                                                                                     | Must      | 3 h        | 2h      | feito                 |
+| 25b | M3b   | API: data de conclusão das tarefas (`completed_at`), com testes                                                           | Must      | 2 h        |         | por fazer             |
+| 25c | M3b   | React: botão Done no cartão, Done ordenada por conclusão e curta ("Show all")                                             | Must      | 3 h        |         | por fazer             |
+| 25d | M3b   | React: campo de duração em horas ou minutos (registos e estimativa)                                                       | Must      | 2 h        |         | por fazer             |
+| 25e | M3b   | Modelo e API de milestones, com testes                                                                                    | Must      | 3 h        |         | por fazer             |
+| 25f | M3b   | React: criar e editar milestones, e escolher o milestone na tarefa                                                        | Must      | 3 h        |         | por fazer             |
+| 25g | M3b   | React: faixa de milestones com progresso e filtro no kanban                                                               | Must      | 3 h        |         | por fazer             |
 | 26  | M4    | Dockerfiles do backend e do frontend (`arm64`)                                                                            |           | 4 h        |         | por fazer             |
 | 27  | M4    | Docker Compose e stack no Komodo (servir o `index.html` nas rotas do React Router)                                        |           | 3 h        |         | por fazer             |
 | 27b | M4    | Segurança de produção: throttling no login, settings seguros (cookies `Secure`, `CSRF_TRUSTED_ORIGINS`), `check --deploy` |           | 2 h        |         | por fazer             |
