@@ -15,10 +15,12 @@ Não tenho um sítio único para os meus projetos e tarefas, para os bugs e suge
 - **Registo de tempo manual:** adicionar ou corrigir registos à mão.
 - **Totais:** horas por tarefa e por projeto.
 - **Estimativa:** tempo estimado por tarefa, comparado com o tempo registado (como as horas alocadas do Odoo).
+- **Milestones:** marcos por projeto, com prazo, que agrupam tarefas (como no Odoo).
+- **Tarefas concluídas:** data de conclusão, com as mais recentes primeiro, e concluir sem arrastar.
+- **Duração em horas ou minutos:** nos registos e na estimativa (ex: `1h30`).
 
 ## Should
 
-- **Milestones:** marcos por projeto, com prazo, que agrupam tarefas (como no Odoo).
 - **Pomodoro:** foco, pausa e pausa longa configuráveis, com notificação com a app aberta. Estimativa da tarefa em pomodoros, com contador feitos / estimados (ex: 3 / 4).
 - **Markdown estilo GitHub** nas descrições: cabeçalhos, listas, checkboxes (só visualização).
 - **Documentos:** separador com documentos gerais e guidelines, em markdown.
